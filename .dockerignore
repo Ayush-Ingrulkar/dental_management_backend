@@ -1,0 +1,13 @@
+.git
+.gitignore
+.vscode
+.idea
+.settings
+.classpath
+.project
+
+target/
+*.log
+.env
+.env.*
+!.env.example
