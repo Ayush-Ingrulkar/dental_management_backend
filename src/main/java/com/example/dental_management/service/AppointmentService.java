@@ -18,7 +18,7 @@ import com.example.dental_management.repository.AppointmentRepository;
 import com.example.dental_management.repository.DoctorAvailabilityRepository;
 import com.example.dental_management.repository.DoctorRepository;
 import com.example.dental_management.repository.PatientRepository;
-
+import com.example.dental_management.repository.UserRepository;
 @Service
 public class AppointmentService {
 
@@ -26,6 +26,7 @@ public class AppointmentService {
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
     private final DoctorAvailabilityRepository doctorAvailabilityRepository;
+    private final UserRepository userRepository;
     private boolean isDoctorAvailable(Doctor doctor, Appointment appointment) {
     	String day = appointment.getAppointmentDate().getDayOfWeek().name();
     	
@@ -95,65 +96,112 @@ public class AppointmentService {
             AppointmentRepository appointmentRepository,
             DoctorRepository doctorRepository,
             PatientRepository patientRepository,
-            DoctorAvailabilityRepository doctorAvailabilityRepository) {
+            DoctorAvailabilityRepository doctorAvailabilityRepository,
+            UserRepository userRepository) {
 
         this.appointmentRepository = appointmentRepository;
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
         this.doctorAvailabilityRepository = doctorAvailabilityRepository;
+        this.userRepository = userRepository;
+
     }
     
-    public AppointmentResponseDTO saveAppointment(
-            Integer doctorId,
-            Integer patientId,
-            AppointmentRequestDTO appointmentDTO) {
-    
-        Doctor doctor = doctorRepository.findById(doctorId)
-        		.orElseThrow(() -> new ResourceNotFoundException("Doctor not found with ID: " + doctorId));
-        Patient patient = patientRepository.findById(patientId)
-        		.orElseThrow(() -> new ResourceNotFoundException("Patient not found with ID: " + patientId));        
-        Appointment appointment = new Appointment();
-        appointment.setAppointmentDate(appointmentDTO.getAppointmentDate());
-        appointment.setAppointmentTime(appointmentDTO.getAppointmentTime());
-        appointment.setStatus(appointmentDTO.getStatus());
-    	boolean alreadyBooked =
-    	        appointmentRepository.existsByDoctorAndAppointmentDateAndAppointmentTime(
-    	                doctor, appointment.getAppointmentDate(),
-    	                appointment.getAppointmentTime());
+   public AppointmentResponseDTO saveAppointment(
+        Integer doctorId,
+        Integer patientId,
+        AppointmentRequestDTO appointmentDTO) {
 
-    	if (alreadyBooked) {
-    	    throw new ConflictException(
-    	            "Doctor already has an appointment at this time.");
-    	}
-    	if(!isDoctorAvailable(doctor, appointment)) {
-    		throw new ConflictException("Doctor is not available during this time.");    	}
-    	
-    	String day = appointment.getAppointmentDate().getDayOfWeek().name();
-    	
-    	List<DoctorAvailability> availabilities =
-    	        doctorAvailabilityRepository.findAvailabilityByDoctorId(doctorId);
+    Patient patient = patientRepository.findById(patientId)
+            .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                            "Patient not found with ID: " + patientId));
 
-    	DoctorAvailability matchingAvailability =
-    	        availabilities.stream()
-    	                .filter(a -> a.getDayOfWeek().equalsIgnoreCase(day))
-    	                .findFirst()
-    	                .orElseThrow(() -> new ConflictException(
-    	                        "Doctor is not available on this day."));
+    Appointment appointment = new Appointment();
 
-    	Integer slotDuration = matchingAvailability.getSlotDuration();
+    appointment.setAppointmentDate(appointmentDTO.getAppointmentDate());
+    appointment.setAppointmentTime(appointmentDTO.getAppointmentTime());
+    appointment.setStatus(appointmentDTO.getStatus());
 
-    	if (hasOverlappingAppointment(doctor, appointment, slotDuration)) {
-    	    throw new ConflictException(
-    	            "Doctor already has an overlapping appointment.");
-    	}
-    	appointment.setDoctor(doctor);
-    	appointment.setPatient(patient);
-        
+    return savePatientAppointment(doctorId, patient, appointment);
+}
+        private AppointmentResponseDTO savePatientAppointment(
+        Integer doctorId,
+        Patient patient,
+        Appointment appointment) {
 
-        Appointment savedAppointment = appointmentRepository.save(appointment);
+    Doctor doctor = doctorRepository.findById(doctorId)
+            .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                            "Doctor not found with ID: " + doctorId));
 
-        return AppointmentResponseDTO.fromEntity(savedAppointment);
-        }
+    boolean alreadyBooked =
+            appointmentRepository.existsByDoctorAndAppointmentDateAndAppointmentTime(
+                    doctor,
+                    appointment.getAppointmentDate(),
+                    appointment.getAppointmentTime());
+
+    if (alreadyBooked) {
+        throw new ConflictException(
+                "Doctor already has an appointment at this time.");
+    }
+
+    if (!isDoctorAvailable(doctor, appointment)) {
+        throw new ConflictException(
+                "Doctor is not available during this time.");
+    }
+
+    String day = appointment.getAppointmentDate()
+            .getDayOfWeek().name();
+
+    List<DoctorAvailability> availabilities =
+            doctorAvailabilityRepository.findAvailabilityByDoctorId(doctorId);
+
+    DoctorAvailability matchingAvailability = availabilities.stream()
+            .filter(a -> a.getDayOfWeek().equalsIgnoreCase(day))
+            .findFirst()
+            .orElseThrow(() -> new ConflictException(
+                    "Doctor is not available on this day."));
+
+    Integer slotDuration = matchingAvailability.getSlotDuration();
+
+    if (hasOverlappingAppointment(doctor, appointment, slotDuration)) {
+        throw new ConflictException(
+                "Doctor already has an overlapping appointment.");
+    }
+
+    appointment.setDoctor(doctor);
+    appointment.setPatient(patient);
+
+    return AppointmentResponseDTO.fromEntity(
+            appointmentRepository.save(appointment));
+}
+        @Transactional
+public AppointmentResponseDTO bookMyAppointment(
+        Integer doctorId,
+        String email,
+        AppointmentRequestDTO appointmentDTO) {
+
+    var user = userRepository.findByEmail(email)
+            .orElseThrow(() ->
+                    new ResourceNotFoundException("User not found."));
+
+    Patient patient = user.getPatient();
+
+    if (patient == null) {
+        throw new ResourceNotFoundException(
+                "No patient profile found for this account.");
+    }
+
+     Appointment appointment = new Appointment();
+
+    appointment.setAppointmentDate(appointmentDTO.getAppointmentDate());
+    appointment.setAppointmentTime(appointmentDTO.getAppointmentTime());
+    appointment.setStatus("SCHEDULED");
+
+    return savePatientAppointment(doctorId, patient, appointment);
+}
+
     public List<AppointmentResponseDTO> getAllAppointments(){
     	return appointmentRepository.findAll().stream().map(AppointmentResponseDTO::fromEntity).toList();
     }

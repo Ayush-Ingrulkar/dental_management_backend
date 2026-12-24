@@ -44,21 +44,20 @@ public class SecurityConfig {
     public AuthenticationProvider authenticationProvider(
             PasswordEncoder passwordEncoder) {
 
-        DaoAuthenticationProvider provider =
-                new DaoAuthenticationProvider(userDetailsService);
+        DaoAuthenticationProvider provider
+                = new DaoAuthenticationProvider(userDetailsService);
 
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
     }
 
     @Bean
-public AuthenticationManager authenticationManager(
-        AuthenticationProvider authenticationProvider) {
+    public AuthenticationManager authenticationManager(
+            AuthenticationProvider authenticationProvider) {
 
         return new ProviderManager(authenticationProvider);
 
-    
-}
+    }
 
     // CORS configuration
     @Bean
@@ -80,8 +79,8 @@ public AuthenticationManager authenticationManager(
 
         configuration.setAllowCredentials(true);
 
-        UrlBasedCorsConfigurationSource source =
-                new UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource source
+                = new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration("/**", configuration);
 
@@ -97,62 +96,48 @@ public AuthenticationManager authenticationManager(
             throws Exception {
 
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
-            .csrf(csrf -> csrf.disable())
-
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-            )
-
-            .authenticationProvider(authenticationProvider)
-
-            .exceptionHandling(exception ->
-                exception.authenticationEntryPoint(
-                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session
+                        -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-            )
-
-            .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt
-                    .decoder(jwtDecoder)
-                    .jwtAuthenticationConverter(jwtAuthenticationConverter)
+                .authenticationProvider(authenticationProvider)
+                .exceptionHandling(exception
+                        -> exception.authenticationEntryPoint(
+                                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
+                        )
                 )
-            )
-
-            .authorizeHttpRequests(auth -> auth
-
-                .requestMatchers("/api/auth/**").permitAll()
-
-                .requestMatchers(HttpMethod.GET,
-                    "/api/doctors", "/api/doctors/**").permitAll()
-
-                .requestMatchers(HttpMethod.GET,
-                    "/api/availability", "/api/availability/**").permitAll()
-
-                .requestMatchers(HttpMethod.POST,
-                    "/api/patients").permitAll()
-
-                .requestMatchers("/api/doctors",
-                    "/api/doctors/**").hasRole("ADMIN")
-
-                .requestMatchers("/api/availability",
-                    "/api/availability/**").hasRole("ADMIN")
-
-                .requestMatchers("/api/patients",
-                    "/api/patients/**").hasRole("ADMIN")
-
-                .requestMatchers(HttpMethod.GET,
-                    "/api/appointments/my-appointments").hasRole("PATIENT")
-
-                .requestMatchers(HttpMethod.PATCH,
-                    "/api/appointments/*/my-cancel").hasRole("PATIENT")
-
-                .requestMatchers("/api/appointments",
-                    "/api/appointments/**").hasRole("ADMIN")
-
-                .anyRequest().authenticated()
-            );
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt
+                                .decoder(jwtDecoder)
+                                .jwtAuthenticationConverter(jwtAuthenticationConverter)
+                        )
+                )
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/doctors", "/api/doctors/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/availability", "/api/availability/**").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/patients").permitAll()
+                        .requestMatchers("/api/doctors",
+                                "/api/doctors/**").hasRole("ADMIN")
+                        .requestMatchers("/api/availability",
+                                "/api/availability/**").hasRole("ADMIN")
+                        .requestMatchers("/api/patients",
+                                "/api/patients/**").hasRole("ADMIN")
+                        // Patient appointment operations
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/appointments/my-appointments").hasRole("PATIENT")
+                        .requestMatchers(HttpMethod.PATCH,
+                                "/api/appointments/*/my-cancel").hasRole("PATIENT")
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/appointments/my-appointment/*").hasRole("PATIENT")
+                        .requestMatchers("/api/appointments",
+                                "/api/appointments/**").hasRole("ADMIN")
+                        .anyRequest().authenticated()
+                         );
 
         return http.build();
     }

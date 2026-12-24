@@ -4,13 +4,17 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.example.dental_management.dto.AppointmentRequestDTO;
 import com.example.dental_management.dto.AppointmentResponseDTO;
-import com.example.dental_management.entity.Appointment;
-import com.example.dental_management.repository.AppointmentRepository;
 import com.example.dental_management.service.AppointmentService;
 
 import jakarta.validation.Valid;
@@ -33,6 +37,17 @@ public class AppointmentController {
 
         return appointmentService.saveAppointment(
                 doctorId, patientId, appointmentDTO);
+    }
+    @PostMapping("/my-appointment/{doctorId}")
+public AppointmentResponseDTO bookMyAppointment(
+        @PathVariable Integer doctorId,
+        @Valid @RequestBody AppointmentRequestDTO appointmentDTO,
+        Authentication authentication) {
+
+    return appointmentService.bookMyAppointment(
+            doctorId,
+            authentication.getName(),
+            appointmentDTO);
     }
     @GetMapping("/my-appointments")
     public List<AppointmentResponseDTO> getMyAppointments(

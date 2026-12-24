@@ -17,40 +17,44 @@ import com.example.dental_management.dto.SessionResponse;
 import com.example.dental_management.service.AuthService;
 
 import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
-	private final AuthService authService;
-	public AuthController(AuthService authService) {
-		this.authService = authService;
-	}
-	@PostMapping("/login")
-	public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request){
-		LoginResponse response = authService.login(request);
-		System.out.println("Email: " + request.getEmail());
-		System.out.println("Password received: " +
-		        (request.getPassword() != null && !request.getPassword().isBlank()));
-		return ResponseEntity.ok(response);
-	}
 
-	@GetMapping("/me")
-public ResponseEntity<SessionResponse> getCurrentUser(
-        Authentication authentication) {
+    private final AuthService authService;
 
-    JwtAuthenticationToken jwtAuth =
-            (JwtAuthenticationToken) authentication;
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
 
-    String email = jwtAuth.getToken().getSubject();
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request) {
 
-    List<String> roles =
-            jwtAuth.getToken().getClaimAsStringList("roles");
+        LoginResponse response = authService.login(request);
 
-    long expiresAt =
-            jwtAuth.getToken().getExpiresAt().toEpochMilli();
+        return ResponseEntity.ok(response);
+    }
 
-    SessionResponse response =
-            new SessionResponse(email, roles, expiresAt);
+    @GetMapping("/me")
+    public ResponseEntity<SessionResponse> getCurrentUser(
+            Authentication authentication) {
 
-    return ResponseEntity.ok(response);
-}
+        JwtAuthenticationToken jwtAuth =
+                (JwtAuthenticationToken) authentication;
+
+        String email = jwtAuth.getToken().getSubject();
+
+        List<String> roles =
+                jwtAuth.getToken().getClaimAsStringList("roles");
+
+        long expiresAt =
+                jwtAuth.getToken().getExpiresAt().toEpochMilli();
+
+        SessionResponse response =
+                new SessionResponse(email, roles, expiresAt);
+
+        return ResponseEntity.ok(response);
+    }
 }
