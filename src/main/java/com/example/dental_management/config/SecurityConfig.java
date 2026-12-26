@@ -121,6 +121,7 @@ public class SecurityConfig {
                                 "/api/availability", "/api/availability/**").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/patients").permitAll()
+                        .requestMatchers("/api/ai/chat").permitAll()
                         .requestMatchers("/api/doctors",
                                 "/api/doctors/**").hasRole("ADMIN")
                         .requestMatchers("/api/availability",
