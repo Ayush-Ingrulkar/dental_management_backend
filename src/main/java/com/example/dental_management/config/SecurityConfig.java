@@ -66,7 +66,10 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(List.of(
-                "http://localhost:8081"
+                "http://localhost:8081",
+                "https://dental-care-ltnx.vercel.app",
+                "https://dental-care-ltnx-git-main-ayush-ingrulkars-projects.vercel.app",
+                "https://dental-care-ltnx-ewhyi8p6j-ayush-ingrulkars-projects.vercel.app"
         ));
 
         configuration.setAllowedMethods(List.of(
